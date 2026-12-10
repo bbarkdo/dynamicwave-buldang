@@ -540,7 +540,7 @@
           <!-- 1. 이름 -->
           <div class="row2 only-kids">
             <div class="field"><label for="k-name"><b>1</b>아동 이름</label><input id="k-name" autocomplete="off" placeholder="홍길동"></div>
-            <div class="field"><label for="k-birth">생년월일</label><input id="k-birth" type="date" min="2008-01-01"><span class="age-out" id="kAgeOut">입력하면 유아 · 초등을 자동으로 구분해 맞는 반만 보여드려요</span></div>
+            <div class="field"><label for="k-birth">생년월일</label><input id="k-birth" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="예: 2019.05.12"><span class="age-out" id="kAgeOut">입력하면 유아 · 초등을 자동으로 구분해 맞는 반만 보여드려요</span></div>
           </div>
           <div class="field only-kids">
             <span class="lbl">아이 성별 <small>(같은 성별 케어 선생님 배정에 필요해요)</small></span>
@@ -682,6 +682,7 @@
 <div class="cart-bar" id="cartBar" hidden><span>🧺 희망 수업 <b id="cartN">0</b>개 담았어요</span><button type="button" class="btn btn-main" id="cartGo">신청서 쓰기 →</button></div>
 <div class="dock" id="dock">
   <a href="#" id="dockTel">📞 전화</a>
+  <a href="#" data-kakao target="_blank" rel="noopener" class="dock-kakao">💬 카톡</a>
   <a href="#timetable">🗓️ 시간표</a>
   <a href="#consult" class="dock-main">✉️ 대기 접수</a>
 </div>

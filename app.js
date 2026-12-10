@@ -542,7 +542,7 @@
     teen:  { label: '중학생 이상', fit: '개인 레슨', kinds: [] }
   };
   function childAge() {
-    var v = $('k-birth').value; if (!/^\d{4}-\d\d-\d\d$/.test(v)) return null;
+    var v = birthISO(); if (!v) return null;
     var now = new Date(), sy = now.getMonth() >= 2 ? now.getFullYear() : now.getFullYear() - 1, by = +v.slice(0, 4);
     var age = sy - by + 1, grade = sy - by - 6;
     // 개월 수: 만 48개월 이상이어야 5세(5세 특별반)로 봄
@@ -629,7 +629,14 @@
       $('knNear').querySelector('span').textContent = a.from;
     }
   }
-  $('k-birth').max = today();
+  // 생년월일: 숫자 8자리(20190512 · 2019.05.12 · 2019-05-12 모두 가능) → 'YYYY-MM-DD'
+  function birthISO() {
+    var d = $('k-birth').value.replace(/\D/g, ''); if (d.length !== 8) return '';
+    var s = d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6), t = new Date(s + 'T00:00:00');
+    if (isNaN(t) || t.getMonth() + 1 !== +d.slice(4, 6) || t.getDate() !== +d.slice(6)) return '';
+    return s >= '2008-01-01' && s <= today() ? s : '';
+  }
+  $('k-birth').addEventListener('blur', function () { var s = birthISO(); if (s) this.value = s.replace(/-/g, '.'); });
   $('k-birth').addEventListener('change', onBirthChange);
   $('k-birth').addEventListener('input', onBirthChange);
   function slotStatus(day, h) {
@@ -857,7 +864,7 @@
     if (isSp()) {
       var sw = wishes.filter(function (x) { return x.special; }).map(function (x) { return '\n - ' + x.round + ' · ' + x.slot + (x.deal ? ' · ' + x.deal + ' 가격' : '') + (x.wait ? ' (대기 접수)' : ''); }).join('');
       return '[다이나믹웨이브 불당점 겨울방학 수영특강 신청]\n' +
-        '1. 아동명 / 생년월일 / 성별 : ' + val('k-name') + ' / ' + (val('k-birth') ? val('k-birth').replace(/-/g, '.') + ' (' + ageText(childAge()) + ')' : '-') + ' / ' + (radio('k-gender') || '-') + '\n' +
+        '1. 아동명 / 생년월일 / 성별 : ' + val('k-name') + ' / ' + (birthISO() ? birthISO().replace(/-/g, '.') + ' (' + ageText(childAge()) + ')' : (val('k-birth') || '-')) + ' / ' + (radio('k-gender') || '-') + '\n' +
         '2. 보호자 연락처 : ' + val('f-phone') + '\n' +
         '3. 신청 특강 :' + (sw || ' 상담 후 결정') + '\n' +
         '4. 기타 요청 사항 : ' + memo +
@@ -866,7 +873,7 @@
     if (who === 'kids') {
       var shuttle = radio('shuttle') === '이용' ? '이용 (픽업 장소: ' + (val('k-pickup') || '상담 시 안내') + ')' : '미이용';
       var b = '[다이나믹웨이브 불당점 대기접수 · 유아/어린이]\n' +
-        '1. 아동명 / 생년월일 / 성별 : ' + val('k-name') + ' / ' + (val('k-birth') ? val('k-birth').replace(/-/g, '.') + ' (' + ageText(childAge()) + ')' : '-') + ' / ' + (radio('k-gender') || '-') + '\n' +
+        '1. 아동명 / 생년월일 / 성별 : ' + val('k-name') + ' / ' + (birthISO() ? birthISO().replace(/-/g, '.') + ' (' + ageText(childAge()) + ')' : (val('k-birth') || '-')) + ' / ' + (radio('k-gender') || '-') + '\n' +
         '2. 보호자 연락처 : ' + val('f-phone') + '\n' +
         '3. 희망 프로그램 : ' + p + '\n' +
         '4. 희망 요일·시간·주 횟수 :' + w + '\n' +
