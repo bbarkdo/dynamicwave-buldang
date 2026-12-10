@@ -306,15 +306,18 @@
     $('spmRounds').innerHTML = sp.rounds.map(function (r) { return '<li><b>' + esc(r.name) + '</b> ' + esc(r.dates) + ' · ' + r.count + '회</li>'; }).join('');
     $('spFeats').innerHTML = sp.features.map(function (f) { return '<li><span class="fi" aria-hidden="true">' + f[0] + '</span><b>' + esc(f[1]) + '</b><small>' + esc(f[2]) + '</small></li>'; }).join('');
     $('spBothNote').textContent = '📢 ' + sp.bothNote;
-    $('spTiers').innerHTML = tiers.map(function (t, i) {
+    var pastT = tiers.filter(function (t) { return t.st === 'past'; });
+    var showT = tiers.filter(function (t) { return t.st !== 'past'; });
+    $('spTiers').classList.toggle('n1', showT.length === 1);
+    $('spTiers').innerHTML = showT.map(function (t, i) {
       var stTxt = t.st === 'now' ? '✅ 지금 적용 중' + (t.to ? ' · ' + md(t.to) + '까지' : '') : t.st === 'past' ? '마감' : (daysTo(t.from) === 1 ? '내일부터' : md(t.from) + '부터');
-      return '<div class="tier t' + (i + 1) + ' st-' + t.st + '">' + (t.tag ? '<span class="tier-tag">' + esc(t.tag) + '</span>' : '') +
+      return '<div class="tier t' + (tiers.indexOf(t) + 1) + ' st-' + t.st + '">' + (t.tag ? '<span class="tier-tag">' + esc(t.tag) + '</span>' : '') +
         '<h4>' + esc(t.name) + '</h4><p class="tier-when">' + md(t.from) + (t.to ? ' ~ ' + md(t.to) : '부터 ' + esc(t.sub || '')) + '</p>' +
         '<p class="tier-st">' + stTxt + '</p>' +
         '<p class="tier-per">회당 <b>' + won(t.per) + '</b>원</p>' +
         '<dl><dt>1차 (17회)</dt><dd>' + won(t.r1) + '원</dd><dt>2차 (18회)</dt><dd>' + won(t.r2) + '원</dd></dl>' +
         '<div class="tier-both">1 · 2차 동시 등록<b>' + won(t.both) + '원</b><small>2차 수강료 10% 할인 적용</small></div></div>';
-    }).join('');
+    }).join('') + (pastT.length ? '<p class="tier-past">' + pastT.map(function (t) { return esc(t.name); }).join(' · ') + ' 할인은 마감됐어요.</p>' : '');
     $('spmDeal').innerHTML = deal ? '<p>' + (deal.st === 'now' ? '지금 등록하면' : (daysTo(deal.from) === 1 ? '내일부터' : md(deal.from) + '부터')) + ' <b>' + esc(deal.name) + '</b></p><strong>회당 ' + won(deal.per) + '원</strong><small>' + esc(sp.bothNote) + '</small>' : '';
     $('spUpdated').textContent = '(' + fmtDate(sp.updated) + ' 기준 여석)';
     $('spNote').innerHTML = [].concat(sp.note).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
@@ -443,7 +446,6 @@
     var box = $('spPicked'), sp = isSp();
     $('fWish').hidden = $('fMonths').hidden = sp;
     if (who === 'kids') $('fShuttle').hidden = sp;
-    $('memoNo').textContent = sp ? '4' : '7';
     $('regularTxt').textContent = sp ? '수준별 반편성을 위해 알려주세요 (선택)' : '정규반 신청 시 반 배정을 위해 알려주세요';
     var picks = [];
     wishes.forEach(function (w, i) { if (sp ? w.special : w.cid != null) picks.push({ w: w, i: i }); });
