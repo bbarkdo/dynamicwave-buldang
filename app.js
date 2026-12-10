@@ -166,7 +166,7 @@
     // 모바일: 요일 탭 + 수조 2열
     $('ttDays').innerHTML = DAYS.map(function (d) {
       var n = list.filter(function (c) { return c.day === d && c.s.k !== 'full' && c.s.k !== 'new'; }).length;
-      return '<button type="button" role="tab" aria-selected="' + (d === tt.day) + '" data-d="' + d + '">' + d + '<small>' + (n ? '빈자리 ' + n : '&nbsp;') + '</small></button>';
+      return '<button type="button" aria-pressed="' + (d === tt.day) + '" data-d="' + d + '">' + d + '<small>' + (n ? '빈자리 ' + n : '&nbsp;') + '</small></button>';
     }).join('');
     var times = TIMES.filter(function (t) { return list.some(function (c) { return c.day === tt.day && c.time === t; }); });
     $('ttList').innerHTML = times.length
@@ -251,7 +251,7 @@
   $('ttMode').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var m = b.dataset.mode;
-    [].forEach.call(this.children, function (x) { x.setAttribute('aria-selected', x === b); });
+    [].forEach.call(this.children, function (x) { x.setAttribute('aria-pressed', x === b); });
     $('ttKidsPane').hidden = m !== 'kids'; $('ttAdultPane').hidden = m !== 'adult';
     $('ttSub').innerHTML = SUB[m]; splitSentences($('ttSub'));
     if (m === 'adult') setWho('adult');
@@ -368,8 +368,17 @@
     });
     // 팝업 (하루 1회)
     var modal = $('spModal');
-    function closeModal() { modal.hidden = true; }
-    if (sp.popup && store('dw_sp_hide') !== td) setTimeout(function () { modal.hidden = false; track('special_popup_view'); }, 700);
+    var modalBack = null;
+    function closeModal() { modal.hidden = true; if (modalBack && modalBack.focus) modalBack.focus(); }
+    function openModal() { modalBack = document.activeElement; modal.hidden = false; var f = modal.querySelector('a[href], button'); if (f) f.focus(); track('special_popup_view'); }
+    modal.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') return;
+      var fs = [].filter.call(modal.querySelectorAll('a[href], button, input, select, textarea'), function (x) { return x.offsetParent !== null; });
+      if (!fs.length) return;
+      if (e.shiftKey && document.activeElement === fs[0]) { e.preventDefault(); fs[fs.length - 1].focus(); }
+      else if (!e.shiftKey && document.activeElement === fs[fs.length - 1]) { e.preventDefault(); fs[0].focus(); }
+    });
+    if (sp.popup && store('dw_sp_hide') !== td) setTimeout(openModal, 700);
     modal.addEventListener('click', function (e) { if (e.target === modal || e.target.closest('[data-close]')) closeModal(); });
     $('spmToday').addEventListener('click', function () { store('dw_sp_hide', td); closeModal(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
@@ -399,7 +408,7 @@
   $('pTerm').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     term = +b.dataset.m;
-    [].forEach.call(this.children, function (x) { x.setAttribute('aria-selected', x === b); });
+    [].forEach.call(this.children, function (x) { x.setAttribute('aria-pressed', x === b); });
     renderPrice();
   });
   $('pExtra').innerHTML = '<h3>기간과 상관없는 1회 요금</h3>' + D.extraPrices.map(function (x) {
@@ -421,7 +430,7 @@
 
   function setWho(w) {
     // 자유수영 · 대관 탭: 레슨 신청 항목 대신 전용 안내/문의 표시
-    [].forEach.call(form.querySelectorAll('.form-tabs button'), function (b) { b.setAttribute('aria-selected', b.dataset.who === w); });
+    [].forEach.call(form.querySelectorAll('.form-tabs button'), function (b) { b.setAttribute('aria-pressed', b.dataset.who === w); });
     $('freePane').hidden = w !== 'free'; $('rentPane').hidden = w !== 'rent';
     var lesson = w === 'kids' || w === 'adult';
     $('lessonFields').hidden = !lesson;
@@ -695,7 +704,7 @@
     b.addEventListener('click', function () {
       var mode = who === 'adult' || progMode() === 'private' ? 'adult' : 'kids';
       var tab = $('ttMode').querySelector('[data-mode="' + mode + '"]');
-      if (tab.getAttribute('aria-selected') !== 'true') tab.click();
+      if (tab.getAttribute('aria-pressed') !== 'true') tab.click();
       $('timetable').scrollIntoView({ behavior: 'smooth' });
     });
   });
@@ -755,7 +764,29 @@
   function val(id) { return $(id).value.trim(); }
   function radio(name) { var r = form.querySelector('input[name="' + name + '"]:checked'); return r ? r.value : ''; }
   function progs() { return [].slice.call((who === 'kids' ? $('progKids') : $('progAdult')).querySelectorAll('input:checked')).map(function (i) { return i.value; }); }
-  function showErr(t) { msg.hidden = false; msg.className = 'form-msg err'; msg.textContent = t; track('form_error', { who: who, reason: t.slice(0, 40), last_field: fLast || '없음' }); }
+  function clearInvalid(box) {
+    [].forEach.call((box || form).querySelectorAll('.invalid'), function (x) { x.classList.remove('invalid'); });
+    [].forEach.call((box || form).querySelectorAll('[aria-invalid]'), function (x) { x.removeAttribute('aria-invalid'); x.removeAttribute('aria-describedby'); });
+    var e = $('fieldErr'); if (e && (!box || box.contains(e))) e.remove();
+  }
+  // target(칸)을 주면: 그 칸을 빨갛게 표시하고 바로 아래에 안내를 띄운 뒤 그 칸으로 이동
+  function showErr(t, target) {
+    msg.hidden = false; msg.className = 'form-msg err'; msg.textContent = t;
+    track('form_error', { who: who, reason: t.slice(0, 40), last_field: fLast || '없음' });
+    clearInvalid();
+    if (!target) return;
+    var box = target.closest('.field, .agree') || target;
+    box.classList.add('invalid');
+    var p = document.createElement('p'); p.id = 'fieldErr'; p.className = 'field-err'; p.setAttribute('role', 'alert'); p.textContent = t;
+    if (box.classList.contains('agree')) box.parentNode.insertBefore(p, box.nextSibling); else box.appendChild(p);
+    var inp = /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName) ? target : box.querySelector('input, select, textarea');
+    if (inp) { inp.setAttribute('aria-invalid', 'true'); inp.setAttribute('aria-describedby', 'fieldErr'); }
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (inp) setTimeout(function () { try { inp.focus({ preventScroll: true }); } catch (e) { inp.focus(); } }, 400);
+  }
+  // 고치기 시작하면 빨간 표시 지우기
+  form.addEventListener('input', function (e) { var b = e.target.closest && e.target.closest('.invalid'); if (b) clearInvalid(b); });
+  form.addEventListener('change', function (e) { var b = e.target.closest && e.target.closest('.invalid'); if (b) clearInvalid(b); });
 
   /* ---------- 신청서 이탈 기록 (GA4) ----------
      form_field   : 칸을 처음 채울 때 1번씩 (어디까지 썼는지)
@@ -787,6 +818,28 @@
     track('form_abandon', { who: who, last_field: fLast, filled: fCount, transport_type: 'beacon' });
   }
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') formAbandon(); });
+
+  /* ---------- 입력 내용 임시 저장 ----------
+     새로고침하거나 시간표를 보러 다녀와도 쓴 내용이 남도록, 이 브라우저 탭에만(sessionStorage) 저장.
+     탭을 닫거나 접수하면 지워짐. 서버로는 아무것도 보내지 않음. */
+  var DRAFT_KEY = 'dw_form_draft', DRAFT_IDS = ['k-name', 'k-birth', 'a-name', 'a-birth', 'f-phone', 'k-level', 'a-level', 'k-pickup', 'f-memo', 'r-name', 'r-phone', 'r-date', 'r-people', 'r-memo'],
+      DRAFT_RADIOS = ['k-gender', 'a-gender'];
+  function draftSave() {
+    var d = {};
+    DRAFT_IDS.forEach(function (id) { var v = $(id).value; if (v) d[id] = v; });
+    DRAFT_RADIOS.forEach(function (n) { var v = radio(n); if (v) d['r:' + n] = v; });
+    try { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d)); } catch (e) {}
+  }
+  function draftClear() { try { sessionStorage.removeItem(DRAFT_KEY); } catch (e) {} }
+  (function draftRestore() {
+    var d; try { d = JSON.parse(sessionStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { d = null; }
+    if (!d) return;
+    DRAFT_IDS.forEach(function (id) { if (d[id]) $(id).value = d[id]; });
+    DRAFT_RADIOS.forEach(function (n) { var r = d['r:' + n] && form.querySelector('input[name="' + n + '"][value="' + d['r:' + n] + '"]'); if (r) r.checked = true; });
+    if (d['k-birth']) onBirthChange();
+  })();
+  form.addEventListener('input', draftSave);
+  form.addEventListener('change', draftSave);
   window.addEventListener('pagehide', formAbandon);
 
   function rentBody() {
@@ -842,13 +895,20 @@
     if (who === 'free') return;
     var rent = who === 'rent';
     var name = rent ? val('r-name') : who === 'kids' ? val('k-name') : val('a-name'), phone = rent ? val('r-phone') : val('f-phone');
-    if (rent && !name) return showErr('신청자 성함을 입력해 주세요.');
-    if (!name) return showErr(who === 'kids' ? '아동 이름을 입력해 주세요.' : '성함을 입력해 주세요.');
-    if (who === 'kids' && !radio('k-gender')) return showErr('아이 성별을 선택해 주세요.');
+    // 요일 · 시간을 골라 놓고 '+ 추가'를 안 눌렀으면 자동으로 추가
+    if (!rent && !isSp() && !$('fWish').hidden) {
+      var pDays = $('wDays').querySelectorAll('input:checked').length, pTime = $('wTime').value;
+      if (pDays && pTime) { $('wAdd').click(); if (!msg.hidden && /err/.test(msg.className)) return; }
+      else if (pDays && !pTime) return showErr('희망 시간도 골라주세요. (요일만 골라져 있어요)', $('wTime'));
+    }
+    if (rent && !name) return showErr('신청자 성함을 입력해 주세요.', $('r-name'));
+    if (!name) return showErr(who === 'kids' ? '아동 이름을 입력해 주세요.' : '성함을 입력해 주세요.', $(who === 'kids' ? 'k-name' : 'a-name'));
+    if (who === 'kids' && !radio('k-gender')) return showErr('아이 성별을 선택해 주세요.', form.querySelector('input[name="k-gender"]'));
     if (isSp() && !wishes.some(function (w) { return w.special; })) { showPicked(); goForm(); return showErr('겨울특강 표에서 신청할 차수 · 시간을 골라주세요.'); }
-    if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(phone)) return showErr('연락처를 확인해 주세요. 예: 010-1234-5678');
-    if (!$('f-agree').checked) return showErr('개인정보 수집 · 이용에 동의해 주세요.');
-    if (rent && !val('r-date')) return showErr('희망 날짜를 골라주세요.');
+    if (!/^0\d{1,2}-?\d{3,4}-?\d{4}$/.test(phone)) return showErr(phone ? '연락처를 확인해 주세요. 예: 010-1234-5678' : '연락처를 입력해 주세요. 예: 010-1234-5678', $(rent ? 'r-phone' : 'f-phone'));
+    if (!$('f-agree').checked) return showErr('개인정보 수집 · 이용에 동의해 주세요.', $('f-agree'));
+    if (rent && !val('r-date')) return showErr('희망 날짜를 골라주세요.', $('r-date'));
+    clearInvalid(); draftClear();
     var body = rent ? rentBody() : buildBody(), href = 'sms:' + info.sms + '?&body=' + encodeURIComponent(body);
     msg.hidden = false; msg.className = 'form-msg'; fDone = true;
     track(rent ? 'rental_submit' : 'consult_submit', { who: who, program: rent ? '대관' : (progs().join(',') || '미선택'), method: IS_MOBILE ? 'sms' : 'qr' });

@@ -288,9 +288,9 @@
         <h2>지금 들어갈 수 있는 시간, 한눈에 보기</h2>
         <p class="sec-sub" id="ttSub">자리가 있는 수업을 누르면 상담 신청서에 바로 담겨요. 마감된 반도 <b>대기 접수</b>가 가능하니 편하게 남겨주세요.</p>
       </div>
-      <div class="seg tt-mode" id="ttMode" role="tablist" aria-label="시간표 종류">
-        <button type="button" role="tab" data-mode="kids" aria-selected="true" aria-controls="ttKidsPane">🧒 어린이 정규반</button>
-        <button type="button" role="tab" data-mode="adult" aria-selected="false" aria-controls="ttAdultPane">🙋 성인 · 개인레슨</button>
+      <div class="seg tt-mode" id="ttMode" role="group" aria-label="시간표 종류">
+        <button type="button" data-mode="kids" aria-pressed="true" aria-controls="ttKidsPane">🧒 어린이 정규반</button>
+        <button type="button" data-mode="adult" aria-pressed="false" aria-controls="ttAdultPane">🙋 성인 · 개인레슨</button>
       </div>
 
       <div id="ttKidsPane">
@@ -317,7 +317,7 @@
       <div class="pools" id="ttPools"></div>
       <!-- 모바일: 요일 탭 + 수조 2열 -->
       <div class="tt-mobile">
-        <div class="day-tabs" id="ttDays" role="tablist" aria-label="요일"></div>
+        <div class="day-tabs" id="ttDays" role="group" aria-label="요일"></div>
         <div class="tt-list" id="ttList" aria-live="polite"></div>
       </div>
 
@@ -356,9 +356,9 @@
         <h2>가격 안내</h2>
         <p class="sec-sub">1인 기준 · VAT 포함 · 카드와 현금 같은 가격</p>
       </div>
-      <div class="seg" id="pTerm" role="tablist" aria-label="기간">
-        <button type="button" role="tab" data-m="1" aria-selected="true">1개월권</button>
-        <button type="button" role="tab" data-m="3" aria-selected="false">3개월권 <em>10% 할인</em></button>
+      <div class="seg" id="pTerm" role="group" aria-label="기간">
+        <button type="button" data-m="1" aria-pressed="true">1개월권</button>
+        <button type="button" data-m="3" aria-pressed="false">3개월권 <em>10% 할인</em></button>
       </div>
       <div class="price-card" id="pBody" aria-live="polite"></div>
       <div class="price-extra" id="pExtra"></div>
@@ -494,11 +494,11 @@
         </div>
 
         <form class="form" id="consultForm" novalidate>
-          <div class="seg form-tabs" role="tablist" aria-label="대상">
-            <button type="button" role="tab" data-who="kids" aria-selected="true">👶 유아 · 어린이</button>
-            <button type="button" role="tab" data-who="adult" aria-selected="false">🙋 성인</button>
-            <button type="button" role="tab" data-who="free" aria-selected="false">🏊 자유수영</button>
-            <button type="button" role="tab" data-who="rent" aria-selected="false">🎉 대관</button>
+          <div class="seg form-tabs" role="group" aria-label="대상">
+            <button type="button" data-who="kids" aria-pressed="true">👶 유아 · 어린이</button>
+            <button type="button" data-who="adult" aria-pressed="false">🙋 성인</button>
+            <button type="button" data-who="free" aria-pressed="false">🏊 자유수영</button>
+            <button type="button" data-who="rent" aria-pressed="false">🎉 대관</button>
           </div>
 
           <!-- 자유수영: 네이버 예약으로 안내 -->
