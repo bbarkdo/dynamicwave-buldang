@@ -769,6 +769,7 @@ a.extra:hover { transform: translateY(-2px); }
 .rs-open { background: #E3F7EC; color: #178A52; } .rs-open.on { border-color: #7FD3A6; }
 .rs-few { background: #FFF0DB; color: #C46A00; } .rs-few.on { border-color: #F5B867; }
 .rs-full { background: #EEF1F5; color: #6B7A8C; } .rs-full.on { border-color: #C3CCD6; }
+.rs-none { background: #F3F4F6; color: #8A94A3; } .rs-none.on { border-color: #D5DAE1; }
 .sp-item.is-none { background: rgba(255,255,255,.55); box-shadow: none; border-top-style: dashed; justify-content: center; }
 .sp-item.is-none .sp-pool { opacity: .5; }
 @media (max-width: 640px) { .sp-flyers { grid-template-columns: 1fr; gap: 12px; } .rs { font-size: 12.5px; } }

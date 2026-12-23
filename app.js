@@ -344,11 +344,13 @@
             if (!pl) return '<div class="sp-item pool-' + room + ' is-none"><span class="sp-pool">' + r.icon + ' ' + esc(r.name) + '</span><span class="tg">이 시간에는 수업이 없어요</span></div>';
             var idx = spSlots.findIndex(function (x) { return x.pool === pl; });
             var l1 = pl.cap - (pl.r1 || 0), l2 = pl.cap - (pl.r2 || 0), s = poolSeat(pl, round);
-            tot.r1 += Math.max(l1, 0); tot.r2 += Math.max(l2, 0);
-            return '<div class="sp-item pool-' + room + (s.k === 'full' ? ' is-full' : '') + '"><span class="sp-pool">' + r.icon + ' ' + esc(r.name) + '</span>' +
+            var none = pl.no2 && round !== '1차';   // 2차에는 이 수조 수업 없음
+            tot.r1 += Math.max(l1, 0); if (!pl.no2) tot.r2 += Math.max(l2, 0);
+            return '<div class="sp-item pool-' + room + (none ? ' is-none' : s.k === 'full' ? ' is-full' : '') + '"><span class="sp-pool">' + r.icon + ' ' + esc(r.name) + '</span>' +
               '<span class="tg">' + esc(pl.target || sp.target) + ' · 최대 ' + pl.cap + '명' + (pl.note ? ' · ' + esc(pl.note) : '') + '</span>' +
-              '<span class="rs-row">' + chip('1차', l1, round !== '2차') + chip('2차', l2, round !== '1차') + '</span>' +
-              '<button type="button" class="mini" data-sp="' + idx + '">' + (s.k === 'full' ? round + ' 대기 접수' : round + ' 신청하기') + '</button></div>';
+              '<span class="rs-row">' + chip('1차', l1, round !== '2차') + (pl.no2 ? '<span class="rs rs-none' + (round !== '1차' ? ' on' : '') + '"><em>2차</em>수업 없음</span>' : chip('2차', l2, round !== '1차')) + '</span>' +
+              (none ? '<span class="tg">2차에는 이 수조 수업이 없어요</span></div>' :
+              '<button type="button" class="mini" data-sp="' + idx + '">' + (s.k === 'full' ? round + ' 대기 접수' : round + ' 신청하기') + '</button></div>');
           }).join('') + '</div>';
       }).join('');
       $('spSum').innerHTML = '지금 남은 자리 <b class="r1">1차 ' + tot.r1 + '자리</b> <b class="r2">2차 ' + tot.r2 + '자리</b> <small>' + (round === '1·2차 동시' ? '1·2차 동시는 두 차수 모두 자리가 있어야 해요' : '선택한 차수 기준으로 신청 버튼이 바뀌어요') + '</small>';
